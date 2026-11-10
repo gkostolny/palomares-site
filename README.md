@@ -4,6 +4,10 @@ Pages for palomares.app, served by GitHub Pages. Plain HTML and one
 stylesheet; no build step, external fonts, analytics or embedded forms. The only
 scripts are the Guide's own and Apple's MapKit JS, on `guide/` alone.
 
+The look follows the app's (RideLogger `docs/design/app-look-review-2026-11-09`, 2026-11-09): pages you read sit on
+one ground with hairlines between sections, a fill only for the thing to act on and for lists; four type roles
+(display, title 20, body 17, note 13, as `--t-*` in `style.css`); text to about 65 characters.
+
 - `index.html`: the night-road holding page and a link to beta information.
 - `beta/`: the first invited TestFlight pilot, recording guidance, optional ride
   submissions, and email/TestFlight feedback. No public join link is available yet.
