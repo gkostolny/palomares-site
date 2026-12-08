@@ -173,6 +173,23 @@ section.grouped .g-field, .g-body .g-field { background: var(--card); }
 .g-stats div { display: flex; flex-direction: column-reverse; gap: 2px; margin: 0; }
 .g-stats dt { font-size: 13px; color: var(--muted); }
 .g-stats dd { margin: 0; font: 600 20px/1.2 ui-rounded, -apple-system, BlinkMacSystemFont, sans-serif; }
+.g-fp h2, .g-words h2 { margin-top: 0; }
+.g-seg { display: flex; background: var(--g-track); border-radius: 9px; padding: 2px; margin-bottom: 12px; }
+.g-seg button {
+  flex: 1 1 0; min-height: 32px; border: 0; border-radius: 7px; background: none; color: var(--text); font: inherit;
+  font-size: 14px; font-weight: 500; cursor: pointer;
+}
+.g-seg button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.18); font-weight: 600; }
+.g-fp-strip { display: block; width: 100%; height: 120px; border-radius: 14px; background: #0C1619; touch-action: pan-y; cursor: crosshair; }
+.g-fp-strip:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.g-fp-read { min-height: 48px; margin-top: 10px; }
+.g-fp-read p { margin: 0; }
+.g-fp-read .sum { font-size: 16px; font-variant-numeric: tabular-nums; }
+.g-fp-read .hint { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.g-fp-read .cols { display: flex; gap: 18px; }
+.g-fp-read .cols div { display: flex; flex-direction: column; gap: 2px; }
+.g-fp-read .cols b { font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.g-fp-read .cols span { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .g-words p { margin: 0 0 8px; font-size: 16px; line-height: 1.45; }
 .g-rates { padding: 0; }
 .g-rates summary {

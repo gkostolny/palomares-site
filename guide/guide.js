@@ -492,6 +492,167 @@
     return `mailto:beta@palomares.app?subject=${encodeURIComponent(`Guide: ${r.name}`)}&body=${encodeURIComponent(`\n\n${r.name}, ${STATES[r.state] || r.state || ''}\n${link}`)}`;
   }
 
+  // MARK: Fingerprint
+
+  /* The road read before it's ridden (2026-12-07, the app's one-clock leap 3): every curve as a tick along it, left up
+     and right down, taller is tighter (the tick is the curvature, 1/R), over its climb; a direction control mirrors it
+     and swaps climb and descent; dragging reads out how far along, the grade and the curve there. A port of RideKit's
+     RoadFingerprint and the app's RoadFingerprintStrip, from the same index fields (`fp`, written by web_guide.py from
+     road_shape.fingerprint). The app colours the curves a rider has ridden by their lean; the web has no rides. */
+  const FP_STEP = 200, FP_UNIT = 10, FP_HALF_SPAN = 100, FP_REACH = 80, FP_FULL = 50, FP_INSET = 8;
+
+  /** Whole numbers from an encoded polyline's characters (road_shape.encode_ints). */
+  function ints(str) {
+    const out = [];
+    for (let i = 0; i < str.length;) {
+      let result = 0, shift = 0, b;
+      do { b = str.charCodeAt(i++) - 63; result |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20 && i < str.length);
+      out.push(result & 1 ? ~(result >> 1) : result >> 1);
+    }
+    return out;
+  }
+
+  /** {length, curves: [{m, k}], pm: [metres], z: [elevation m]} in the line's own direction, or null. */
+  function fingerprint(r) {
+    if (!r.fp) return null;
+    const c = ints(r.fp.curves), curves = [], length = r.miles * 1609.344;
+    // placed to 10 m on a rounded length: the last can land a few metres past the end
+    for (let i = 0, at = 0; i + 1 < c.length; i += 2) {
+      at += c[i] * FP_UNIT;
+      curves.push({ m: Math.min(Math.max(at, 0), length), k: c[i + 1] });
+    }
+    const z = []; ints(r.fp.profile || '').forEach((d, i) => z.push(i ? z[i - 1] + d : d));
+    return { length, curves, pm: z.map((_, i) => i * FP_STEP), z };
+  }
+
+  /** The road the other way: mirrored along its length, a left becomes a right, and climb becomes descent. */
+  function flipped(f) {
+    return { length: f.length, curves: f.curves.slice().reverse().map(c => ({ m: f.length - c.m, k: -c.k })),
+             pm: f.pm.slice().reverse().map(m => f.length - m), z: f.z.slice().reverse() };
+  }
+
+  function elevAt(f, m) {
+    const n = f.z.length;
+    if (!n) return null;
+    if (n === 1 || m <= f.pm[0]) return f.z[0];
+    if (m >= f.pm[n - 1]) return f.z[n - 1];
+    const i = f.pm.findIndex(x => x >= m);
+    return f.z[i - 1] + (f.z[i] - f.z[i - 1]) * (m - f.pm[i - 1]) / Math.max(f.pm[i] - f.pm[i - 1], 1e-9);
+  }
+
+  function gradeAt(f, m) {
+    if (f.z.length < 2) return null;
+    const a = Math.max(f.pm[0], m - FP_HALF_SPAN), b = Math.min(f.pm[f.pm.length - 1], m + FP_HALF_SPAN);
+    return b - a > 1 ? (elevAt(f, b) - elevAt(f, a)) / (b - a) * 100 : null;
+  }
+
+  function curveNear(f, m) {
+    let best = null;
+    for (const c of f.curves) if (!best || Math.abs(c.m - m) < Math.abs(best.m - m)) best = c;
+    return best && Math.abs(best.m - m) <= FP_REACH ? best : null;
+  }
+
+  /** RideKit's Curve.words: "tight left" (under 40 m), "medium right" (to 90 m), "open left". */
+  function curveWords(c) {
+    const r = 1000 / Math.abs(c.k);
+    return (r < 40 ? 'tight' : r < 90 ? 'medium' : 'open') + (c.k > 0 ? ' left' : ' right');
+  }
+  const gradeWords = g => Math.abs(g) < 1.5 ? 'level' : `${Math.abs(g).toFixed(0)}% ${g > 0 ? 'up' : 'down'}`;
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+  /** RoadWords.headingWord(bearing(line)): the start-to-end heading. */
+  function headingWord(l) {
+    const a = l[0], b = l[l.length - 1];
+    let deg = Math.atan2((b[1] - a[1]) * Math.cos((a[0] + b[0]) / 2 * Math.PI / 180), b[0] - a[0]) * 180 / Math.PI;
+    if (deg < 0) deg += 360;
+    return ['Northbound', 'Eastbound', 'Southbound', 'Westbound'][Math.floor(((deg + 45) % 360) / 90)];
+  }
+
+  function fpSection(r) {
+    if (!r.fp) return '';
+    const l = pts(r);
+    return `<section class="g-card g-fp" aria-labelledby="g-h-fp"><h2 id="g-h-fp">Curves and climb</h2>
+      <div class="g-seg" role="group" aria-label="Direction">
+        <button type="button" data-fwd="1" aria-pressed="true">${headingWord(l)}</button>
+        <button type="button" data-fwd="0" aria-pressed="false">${headingWord(l.slice().reverse())}</button></div>
+      <canvas class="g-fp-strip" tabindex="0" role="slider" aria-label="Curves and climb along the road. Drag, or use the arrow keys to move from curve to curve"></canvas>
+      <div class="g-fp-read" aria-live="polite"></div></section>`;
+  }
+
+  /** Draws and wires the strip once the card is in the page. */
+  function mountFp(r) {
+    const box = $('.g-fp');
+    if (!box) return;
+    const base = fingerprint(r), cv = $('.g-fp-strip', box), read = $('.g-fp-read', box);
+    let fwd = true, at = null;
+    const f = () => fwd ? base : flipped(base);
+    const xOf = (m, w) => FP_INSET + m / Math.max(base.length, 1) * (w - 2 * FP_INSET);
+    const ft = v => `${Math.round(v).toLocaleString()} ft`;
+    function draw() {
+      const g = f(), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight, mid = h / 2;
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      const c = cv.getContext('2d');
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.fillStyle = '#0C1619'; c.fillRect(0, 0, w, h);
+      if (g.z.length > 1) {          // the climb, faint behind: never stretched past 60 m top to bottom
+        const lo = Math.min(...g.z), hi = Math.max(...g.z), range = Math.max(hi - lo, 60), b0 = (lo + hi) / 2 - range / 2;
+        c.beginPath(); c.moveTo(xOf(g.pm[0], w), h);
+        g.z.forEach((z, i) => c.lineTo(xOf(g.pm[i], w), h - 6 - (z - b0) / range * h * 0.8));
+        c.lineTo(xOf(g.pm[g.pm.length - 1], w), h); c.closePath();
+        c.fillStyle = 'rgba(255,255,255,0.08)'; c.fill();
+      }
+      c.strokeStyle = 'rgba(255,255,255,0.18)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(FP_INSET, mid); c.lineTo(w - FP_INSET, mid); c.stroke();
+      const near = at === null ? null : curveNear(g, at);
+      c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineCap = 'round';
+      for (const k of g.curves) {
+        const x = xOf(k.m, w), tall = Math.max(2.5, Math.min(1, Math.abs(k.k) / FP_FULL) * h * 0.44);
+        c.lineWidth = near && k.m === near.m ? 3.5 : 2;
+        c.beginPath(); c.moveTo(x, mid); c.lineTo(x, k.k > 0 ? mid - tall : mid + tall); c.stroke();
+      }
+      c.fillStyle = 'rgba(255,255,255,0.5)'; c.font = '12px -apple-system, BlinkMacSystemFont, sans-serif';
+      c.fillText('left', 10, 17); c.fillText('right', 10, h - 9);
+      if (at !== null) {
+        c.strokeStyle = '#FFFFFF'; c.lineWidth = 1.5;
+        c.beginPath(); c.moveTo(xOf(at, w), 2); c.lineTo(xOf(at, w), h - 2); c.stroke();
+      }
+      const up = fwd ? r.fp.up : r.fp.down, down = fwd ? r.fp.down : r.fp.up;
+      if (at === null) {
+        read.innerHTML = `<p class="sum">${ft(up)} up, ${ft(down)} down, ${g.curves.length} curves</p>
+          <p class="hint">Taller ticks are tighter curves. Drag along it to read one.</p>`;
+        cv.setAttribute('aria-valuetext', `${g.curves.length} curves, ${ft(up)} up and ${ft(down)} down`);
+      } else {
+        const gr = gradeAt(g, at), k = curveNear(g, at);
+        const cols = [[`${(at / 1609.344).toFixed(1)} mi`, 'along'], [gr === null ? '–' : gradeWords(gr), 'grade'],
+                      k ? [cap(curveWords(k)), `${ft(1000 / Math.abs(k.k) * 3.28084)} radius`] : ['Between curves', '']];
+        read.innerHTML = `<div class="cols">${cols.map(([v, s]) => `<div><b>${esc(v)}</b><span>${esc(s) || '&nbsp;'}</span></div>`).join('')}</div>`;
+        cv.setAttribute('aria-valuetext', cols.map(([v, s]) => s && s !== 'along' ? `${v} ${s}` : v).join(', '));
+      }
+    }
+    const place = e => {
+      const rect = cv.getBoundingClientRect(), u = (e.clientX - rect.left - FP_INSET) / Math.max(rect.width - 2 * FP_INSET, 1);
+      at = Math.min(Math.max(u, 0), 1) * base.length; draw();
+    };
+    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); place(e); });
+    cv.addEventListener('pointermove', e => { if (cv.hasPointerCapture(e.pointerId) || e.pointerType === 'mouse') place(e); });
+    cv.addEventListener('keydown', e => {
+      const ms = f().curves.map(k => k.m), here = at === null ? -1 : at;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') at = ms.find(m => m > here + 1) ?? ms[ms.length - 1];
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') at = [...ms].reverse().find(m => m < here - 1) ?? ms[0];
+      else return;
+      e.preventDefault(); draw();
+    });
+    $$('.g-seg button', box).forEach(b => b.addEventListener('click', () => {
+      const next = b.dataset.fwd === '1';
+      if (next === fwd) return;
+      fwd = next;
+      if (at !== null) at = base.length - at;
+      $$('.g-seg button', box).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      draw();
+    }));
+    new ResizeObserver(draw).observe(cv);
+  }
+
   async function renderRoad(focus) {
     setView('road');
     // a road opens at its top: the panel (or the page, on phones) had kept the list's scroll
@@ -537,6 +698,7 @@
     const winter = r.winter && r.winter.line ? `<section class="g-card g-winter" aria-label="Winter closure"><p>${esc(r.winter.line)}</p>
         ${r.winter.link ? `<a href="${esc(r.winter.link[1])}" target="_blank" rel="noopener">${esc(r.winter.link[0])}</a>` : ''}</section>` : '';
     body.innerHTML = `${winter}
+      ${fpSection(r)}
       <dl class="g-card g-stats" aria-label="The numbers">${r.stats.map(([v, k]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       <section class="g-card g-words" aria-labelledby="g-h-road"><h2 id="g-h-road">The road</h2>${r.words.map(t => `<p>${esc(t)}</p>`).join('')}</section>
       <details class="g-card g-rates"><summary>How it rates</summary><div class="inner">
@@ -556,6 +718,7 @@
         <a class="g-button" href="../beta/">About the beta</a></section>
       <p class="g-credit">Something wrong with this road? <a href="${esc(reportLink(r))}">Tell us</a>.</p>
       <p class="g-credit">Road data © OpenStreetMap contributors, via Overture Maps. Elevation: ${r.country === 'CA' ? 'Natural Resources Canada' : 'USGS'}. <a href="../data/">Open data</a></p>`;
+    mountFp(r);
     mapView.draw({ roads: [{ road: r, selected: true }], center: S.at, label: shortPlace(), fit: 'roads', fitCenter: false });
     if (focus) $('#g-road-name').focus({ preventScroll: false });
   }
