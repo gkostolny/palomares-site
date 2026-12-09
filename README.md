@@ -51,6 +51,15 @@ one ground with hairlines between sections, a fill only for the thing to act on 
   desktop layouts. Skip links and visible keyboard focus are included.
 - `.nojekyll`: serve the static files directly when Pages is enabled.
 
+## Status — December 9, 2026
+
+Three screens on the beta page follow the app as of RideLogger `5ce572a` (TestFlight 991.1):
+the ride (the play button on the ribbon, What stood out with a small trace on each row), a
+corner's card, and Coaching (the count over every corner, the two corners on the page's own
+ground with "One to look at" and "Done well"). Two alt texts and the capture date changed with
+them. Replay, the Guide and the Story picture are as published December 8. No other words
+changed. Published the same day (Gabe: "Please push updated screens to the site").
+
 ## Status — December 8, 2026
 
 Published December 8 (Gabe: "Publish", after seeing the screens and the words that needed his
@@ -100,9 +109,12 @@ All assets are local in `assets/`:
   `docs/design/palomares-branding/icon-concepts/night-road/build_night_road.py`.
   The existing scene and framing are unchanged.
 - `screen-ride.jpg`, `screen-replay.jpg`, `screen-corner.jpg`, `screen-coaching.jpg`, `screen-guide.jpg`:
-  captured December 8, 2026 from a debug build of RideLogger `af2aecd` (plus the corner card's
-  "this curve" wording, branch `claude/site-catch-up-2026-12-08`) in the iPhone 17 / iOS 27.2
-  Simulator, dark appearance, default text size and a 9:41 status bar. Ride, Replay and Corner show
+  Ride, Corner and Coaching captured December 9, 2026 from a debug build of RideLogger `5ce572a`
+  (the Report's refinement; Coaching on an iPhone 17 Pro Simulator, the same screen size, because
+  it holds the stand-in library); Replay and Guide captured December 8 from `af2aecd` and
+  unchanged since (Replay captured again on December 9 and the same; no Guide code changed).
+  All in the iPhone 17 / iOS 27.2 Simulator, dark appearance, default text size and a 9:41
+  status bar. Ride, Replay and Corner show
   the bundled Palomares Road sample `2026-10-24_122105_Sample`; Coaching shows Gabe's own rides
   (the Simulator's stand-in library, `fakeCloud=1`; the sample never counts toward coaching) and
   carries no map or place name; Guide is the road card for Palomares Road. Captures keep the
