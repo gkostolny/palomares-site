@@ -458,8 +458,7 @@
         <span class="g-row-text"><span class="g-row-name">${esc(nameOf(r, parts))}${r.sweeper ? ' <span class="g-tag">Sweeper</span>' : ''}</span>
           ${forLoops ? `<span class="g-row-sub">${esc(r.bestLoop)}</span>` : ''}
           ${winterTag(r) ? `<span class="g-row-sub g-row-winter">${esc(winterTag(r))}</span>` : ''}
-          <span class="g-row-sub">${r.miles.toFixed(1)} mi · ${r.cpm.toFixed(1)} ${r.sweeper ? 'bends' : 'curves'} a mile</span>
-          ${S.at ? `<span class="g-row-sub">${place}${n.miles.toFixed(1)} mi away in a straight line</span>` : ''}</span>
+          <span class="g-row-sub">${r.miles.toFixed(1)} mi · ${r.cpm.toFixed(1)} ${r.sweeper ? 'bends' : 'curves'}/mi${S.at ? ` · <span class="away">${place}${n.miles.toFixed(1)} mi away</span>` : ''}</span></span>
         ${ringSmall(r.score, r.sweeper)}</a></li>`;
     };
     listEl.innerHTML = list.map((n, i) => row(n, i, false)).join('')
@@ -490,6 +489,18 @@
   function reportLink(r) {
     const link = `${location.origin}/guide/?road=${encodeURIComponent(r.ref)}`;
     return `mailto:beta@palomares.app?subject=${encodeURIComponent(`Guide: ${r.name}`)}&body=${encodeURIComponent(`\n\n${r.name}, ${STATES[r.state] || r.state || ''}\n${link}`)}`;
+  }
+
+  /// The card's numbers as table rows, each fact once: the count and the rate of curves share a row.
+  function numberRows(stats) {
+    const cap = k => k.charAt(0).toUpperCase() + k.slice(1), out = [];
+    const rate = stats.find(([, k]) => / a mile$/.test(k)), count = rate && stats.find(([, k]) => k === rate[1].replace(/ a mile$/, ''));
+    for (const [v, k] of stats) {
+      if (count && k === rate[1]) continue;
+      if (count && k === count[1]) out.push([cap(k), `${v} · ${rate[0]} a mile`]);
+      else out.push([k === 'vert' ? 'Up and down' : cap(k), v]);
+    }
+    return out;
   }
 
   // MARK: Fingerprint
@@ -668,6 +679,7 @@
       $('#g-road-sub').textContent = r === undefined ? 'The road library didn’t load. Check your connection and try again.'
         : 'The road library has changed since this link was made. Search for a town or ZIP to find it again.';
       $('#g-road-ring').innerHTML = '';
+      $('.g-rating .of').hidden = true;
       body.innerHTML = '';
       $('#g-back').textContent = '‹ Roads near you';
       $('#g-back').href = href({ ...S, road: null });
@@ -693,19 +705,22 @@
     const ring = $('#g-road-ring');
     ring.setAttribute('aria-label', `Rating ${r.score} of 100`);
     ring.innerHTML = ringBig(r.score);
+    $('.g-rating .of').hidden = false;
     const links = mapsLinks(r);
     // usually closed in winter: typical months and the agency's own page; nothing at all for a road with no fact
     const winter = r.winter && r.winter.line ? `<section class="g-card g-winter" aria-label="Winter closure"><p>${esc(r.winter.line)}</p>
         ${r.winter.link ? `<a href="${esc(r.winter.link[1])}" target="_blank" rel="noopener">${esc(r.winter.link[0])}</a>` : ''}</section>` : '';
     body.innerHTML = `${winter}
       ${fpSection(r)}
-      <dl class="g-card g-stats" aria-label="The numbers">${r.stats.map(([v, k]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-      <section class="g-card g-words" aria-labelledby="g-h-road"><h2 id="g-h-road">The road</h2>${r.words.map(t => `<p>${esc(t)}</p>`).join('')}</section>
-      <details class="g-card g-rates"><summary>How it rates</summary><div class="inner">
-        ${r.rating.map(([k, v, w]) => `<div class="g-bar" role="img" aria-label="${esc(meta.parts[k])}: ${Math.round(v * 100)} percent, ${Math.round(w * 100)} percent of the rating">
-          <span aria-hidden="true">${esc(meta.parts[k])}</span><span class="track" aria-hidden="true"><span style="width:${(v * 100).toFixed(1)}%"></span></span>
-          <span class="w" aria-hidden="true">${Math.round(w * 100)}%</span></div>`).join('')}
-        <p class="note">${esc(r.ratingNote)}</p></div></details>
+      <section class="g-card g-words" aria-labelledby="g-h-road"><h2 id="g-h-road">The road</h2>${r.words.map(t => `<p>${esc(t)}</p>`).join('')}
+        <table class="g-table" aria-label="The numbers"><tbody>${numberRows(r.stats).map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table></section>
+      <section class="g-card g-rates" aria-labelledby="g-h-rates"><h2 id="g-h-rates">How it rates</h2>
+        <table class="g-table g-parts"><thead><tr><th scope="col">Part</th><th scope="col">Share</th><th scope="col">This road</th></tr></thead><tbody>
+        ${[...r.rating].sort((a, b) => b[2] - a[2]).map(([k, v, w]) => `<tr><th scope="row">${esc(meta.parts[k])}</th><td class="w">${Math.round(w * 100)}%</td>
+          <td><span class="mark"><span class="track" aria-hidden="true"><span style="width:${(v * 100).toFixed(1)}%"></span></span><span class="n">${Math.round(v * 100)}</span></span></td></tr>`).join('')}
+        </tbody></table>
+        <p class="note">Largest share first. Each part is marked out of 100.</p>
+        <details class="g-how"><summary>How each part is scored</summary><p class="note">${esc(r.ratingNote)}</p></details></section>
       ${r.loops.length ? `<section class="g-card g-loops" aria-labelledby="g-h-loops"><h2 id="g-h-loops">Loops from here</h2>
         ${r.loops.map((lp, i) => `<button class="g-loop" type="button" data-loop="${i}" aria-pressed="false">
           <span class="t">${esc(lp.title)}</span><span class="d">${esc(lp.line)}</span></button>`).join('')}</section>` : ''}

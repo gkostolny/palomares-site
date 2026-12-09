@@ -64,8 +64,7 @@ section.grouped .g-field, .g-body .g-field { background: var(--card); }
 }
 .g-chip[aria-pressed="true"] { background: var(--fill); color: var(--on-fill); font-weight: 600; }
 .g-chip:hover { filter: brightness(.97); }
-.g-chip:focus-visible, .g-row:focus-visible, .g-loop:focus-visible, .g-more:focus-visible, .g-rates summary:focus-visible,
-.g-icon-button:focus-visible, .g-pick a:focus-visible, .g-pick button:focus-visible { outline: 3px solid var(--link); outline-offset: -3px; }
+.g-chip:focus-visible, .g-row:focus-visible, .g-loop:focus-visible, .g-more:focus-visible, .g-icon-button:focus-visible, .g-pick a:focus-visible, .g-pick button:focus-visible { outline: 3px solid var(--link); outline-offset: -3px; }
 
 /* Rows: the road's shape, its numbers, the rating ring */
 .g-list { list-style: none; margin: 0; padding: 4px 8px; }
@@ -87,7 +86,8 @@ section.grouped .g-field, .g-body .g-field { background: var(--card); }
 .g-shape .road { stroke: #EFFFFF; stroke-width: 2.2; }
 .g-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .g-row-name { font-size: 17px; font-weight: 600; line-height: 1.25; }
-.g-row-sub { font-size: 14px; line-height: 1.3; color: var(--muted); }
+.g-row-sub { font-size: 13px; line-height: 1.35; color: var(--muted); }   /* one numbers line; the distance stays together if it has to wrap */
+.g-row-sub .away { white-space: nowrap; }
 /* The rating as a ring that fills to the score */
 .g-ring-sm { flex: none; width: 42px; height: 42px; }
 .g-ring-sm circle { fill: none; stroke-width: 4; stroke-linecap: round; }
@@ -166,14 +166,38 @@ section.grouped .g-field, .g-body .g-field { background: var(--card); }
 .g-ring .track { stroke: var(--g-track); }
 .g-ring .value { stroke: var(--link); }
 .g-ring text { fill: var(--text); font: 700 19px ui-rounded, -apple-system, BlinkMacSystemFont, sans-serif; }
-.g-road { display: flex; flex-direction: column; gap: 16px; padding: 0 16px; }
-.g-card { background: var(--card); border-radius: 16px; padding: 16px; }
+/* A road's page reads on one ground (2026-11-09, the app's look): sections set apart by space and a hairline, no
+   card fills. The one filled block is the thing to do, Ride it. Four type roles: display (the name), title 20,
+   body 17, note 13. */
+.g-rating { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.g-rating .of { font-size: 13px; color: var(--muted); }
+.g-road { display: flex; flex-direction: column; gap: 20px; padding: 0 16px; }
+.g-card { padding: 20px 0 0; border-top: 1px solid var(--divider); }
+.g-road > .g-card:first-child { border-top: 0; padding-top: 0; }
 .g-card > :last-child { margin-bottom: 0; }
-.g-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; margin: 0; }
-.g-stats div { display: flex; flex-direction: column-reverse; gap: 2px; margin: 0; }
-.g-stats dt { font-size: 13px; color: var(--muted); }
-.g-stats dd { margin: 0; font: 600 20px/1.2 ui-rounded, -apple-system, BlinkMacSystemFont, sans-serif; }
-.g-fp h2, .g-words h2 { margin-top: 0; }
+.g-words p { margin: 0 0 8px; font-size: 17px; line-height: 1.45; }
+.g-table { width: 100%; border-collapse: collapse; margin: 12px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; }
+.g-table th, .g-table td { padding: 9px 0; border-top: 1px solid var(--divider); text-align: left; font-weight: 400; vertical-align: middle; }
+.g-table tbody tr:first-child th, .g-table tbody tr:first-child td { border-top: 0; }
+.g-table thead + tbody tr:first-child th, .g-table thead + tbody tr:first-child td { border-top: 1px solid var(--divider); }
+.g-table td:last-child { text-align: right; font-weight: 600; }
+.g-table thead th { border-top: 0; padding: 0 0 6px; font-size: 13px; color: var(--muted); }
+.g-table thead th:last-child { text-align: right; }
+.g-parts { margin-top: 4px; }
+.g-parts .w { color: var(--muted); width: 3.6em; }
+.g-parts td:last-child { width: 46%; }
+.g-parts .mark { display: flex; align-items: center; gap: 10px; }
+.g-parts .track { flex: 1 1 auto; height: 6px; border-radius: 3px; background: var(--g-track); overflow: hidden; }
+.g-parts .track span { display: block; height: 100%; border-radius: 3px; background: var(--g-ring, var(--link)); }
+.g-parts .n { flex: none; min-width: 1.8em; text-align: right; }
+.g-rates .note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+.g-how summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--link); font-size: 15px; font-weight: 600; list-style: none; }
+.g-how summary::-webkit-details-marker { display: none; }
+.g-how summary::after { content: "›"; margin-left: 6px; font-weight: 400; transition: transform .15s; }
+.g-how[open] summary::after { transform: rotate(90deg); }
+.g-how summary:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; border-radius: 8px; }
+.g-how .note { margin: 0 0 4px; }
+.g-loops { padding-bottom: 0; }
 .g-seg { display: flex; background: var(--g-track); border-radius: 9px; padding: 2px; margin-bottom: 12px; }
 .g-seg button {
   flex: 1 1 0; min-height: 32px; border: 0; border-radius: 7px; background: none; color: var(--text); font: inherit;
@@ -190,22 +214,6 @@ section.grouped .g-field, .g-body .g-field { background: var(--card); }
 .g-fp-read .cols div { display: flex; flex-direction: column; gap: 2px; }
 .g-fp-read .cols b { font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .g-fp-read .cols span { font-size: 13px; color: var(--muted); white-space: nowrap; }
-.g-words p { margin: 0 0 8px; font-size: 16px; line-height: 1.45; }
-.g-rates { padding: 0; }
-.g-rates summary {
-  list-style: none; cursor: pointer; min-height: 56px; padding: 0 16px; border-radius: 16px;
-  display: flex; align-items: center; justify-content: space-between; font-size: 17px; font-weight: 600;
-}
-.g-rates summary::-webkit-details-marker { display: none; }
-.g-rates summary::after { content: "›"; display: inline-block; color: var(--quiet); font-weight: 400; font-size: 22px; transition: transform .15s; }
-.g-rates[open] summary::after { transform: rotate(90deg); }
-.g-rates .inner { padding: 0 16px 16px; }
-.g-bar { display: grid; grid-template-columns: 9.5em 1fr 2.6em; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 15px; }
-.g-bar .track { height: 8px; border-radius: 4px; background: var(--g-track); overflow: hidden; }
-.g-bar .track span { display: block; height: 100%; border-radius: 4px; background: var(--link); }
-.g-bar .w { font-size: 13px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
-.g-rates .note { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
-.g-loops { padding-bottom: 6px; }
 .g-loop {
   display: flex; width: 100%; text-align: left; flex-direction: column; gap: 2px; padding: 10px 8px; margin: 0 -8px;
   width: calc(100% + 16px); border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; border-radius: 10px; min-height: 44px;
@@ -218,7 +226,7 @@ section.grouped .g-field, .g-body .g-field { background: var(--card); }
 .g-dirs a, .guide .g-dirs a { flex: 1 1 0; background: var(--g-tint); }
 .g-card .small-note { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
 .g-card .small-note.before { margin: 0 0 12px; }  /* read before leaving for directions */
-.g-ride { background: var(--night-bottom); color: #FFFFFF; }
+.g-ride, .g-road > .g-ride { background: var(--night-bottom); color: #FFFFFF; border-top: 0; border-radius: 16px; padding: 16px; }
 .g-ride p { margin: 0 0 12px; font-size: 15px; line-height: 1.45; color: rgba(255,255,255,.85); }
 .g-ride .g-button { background: #087F88; color: #FFFFFF; }
 .g-ride .g-button:focus-visible { outline-color: #FFFFFF; }
@@ -230,9 +238,6 @@ section.grouped .g-field, .g-body .g-field { background: var(--card); }
   .guide[data-view="road"] .g-mapwrap { margin: 0 16px; height: 240px; border-radius: 18px; }
   .guide[data-view="road"] .g-head { padding-bottom: 14px; }
   .guide[data-view="road"] .g-body { padding-top: 16px; }
-  .guide[data-view="road"] { background: var(--grouped); }
-  .guide[data-view="road"] .g-card { background: var(--row); }
-  .guide[data-view="road"] .g-ride { background: var(--night-bottom); }
   .guide[data-view="list"] .g-mapwrap { margin-bottom: 10px; }
 }
 
@@ -261,7 +266,6 @@ section.grouped .g-field, .g-body .g-field { background: var(--card); }
   .g-pickwrap { left: 428px; bottom: 24px; }
   .g-mapnote { right: 16px; bottom: 12px; }
   .g-road { padding: 0 20px; }
-  .g-card, .guide .g-card { background: var(--card); }
   .guide + .site-footer { border-top: 0; }
 }
 .g-panelbg { display: none; }
@@ -298,8 +302,6 @@ section.grouped .g-field, .g-body .g-field { background: var(--card); }
   .g-chip:hover { filter: brightness(1.15); }
   .g-foot { border-top-color: rgba(255,255,255,.1); }
   .g-button.neutral, .g-dirs a, .guide .g-dirs a { background: rgba(112,195,206,.16); color: #FFFFFF; }
-  .g-card, .guide .g-card { background: rgba(255,255,255,.07); }
-  .g-bar .track span { background: #70C3CE; }
   .g-ring .track { stroke: rgba(255,255,255,.14); }
   .g-ring .value { stroke: #70C3CE; }
   .g-ride, .guide .g-ride { background: linear-gradient(135deg, #087F88 0%, #0B4F57 100%); }
