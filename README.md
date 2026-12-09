@@ -53,8 +53,8 @@ one ground with hairlines between sections, a fill only for the thing to act on 
 
 ## Status — December 8, 2026
 
-Branch `claude/site-catch-up-2026-12-08`, not published until Gabe says so. It brings the site in
-step with the app as of RideLogger `af2aecd`:
+Published December 8 (Gabe: "Publish", after seeing the screens and the words that needed his
+sign-off). The site is in step with the app as of RideLogger `af2aecd`:
 
 - the app's look approved November 9 (`claude/site-look-2026-11-09`, never published) merged with
   the winter note and Curves and climb, so a road's page runs as the app's card does;
