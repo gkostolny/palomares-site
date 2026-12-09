@@ -51,6 +51,23 @@ one ground with hairlines between sections, a fill only for the thing to act on 
   desktop layouts. Skip links and visible keyboard focus are included.
 - `.nojekyll`: serve the static files directly when Pages is enabled.
 
+## Status — December 8, 2026
+
+Branch `claude/site-catch-up-2026-12-08`, not published until Gabe says so. It brings the site in
+step with the app as of RideLogger `af2aecd`:
+
+- the app's look approved November 9 (`claude/site-look-2026-11-09`, never published) merged with
+  the winter note and Curves and climb, so a road's page runs as the app's card does;
+- the Guide's data regenerated (unchanged) and `data/index-us-canada.json` synced (38.2 MB: curve
+  shapes and `narrowShare` since December 8), with the open-data page naming the newer fields;
+- the beta page: five new screens (the Guide's road card added) and the Story picture, the
+  description, captions and steps as the app now works (the ribbon, the live corner, Coaching's
+  count and two corners, Pocket, the cards after Stop), the sharing row without replay clips and
+  with the default trim, and the app's full Roads change point on the beta and Safety pages.
+
+Not changed, for Gabe: the privacy policy (widgets and Spotlight aren't mentioned), "We're
+preparing a small group" on the beta page (the Friends pilot is running), and the home tagline.
+
 ## Status — October 29, 2026
 
 Live at palomares.app on GitHub Pages over HTTPS since October 26. The privacy policy
@@ -82,22 +99,24 @@ All assets are local in `assets/`:
 - `hero-wide.svg`, `hero-tall.svg`: the night-road scene from RideLogger's
   `docs/design/palomares-branding/icon-concepts/night-road/build_night_road.py`.
   The existing scene and framing are unchanged.
-- `screen-ride.jpg`, `screen-replay.jpg`, `screen-corner.jpg`, `screen-coaching.jpg`:
-  captured October 29 from a debug build of RideLogger `f0c048d` in the iPhone 17 Pro /
-  iOS 27 Simulator, dark appearance, large text and a 9:41 status bar. The first three
-  show the bundled Palomares Road sample `2026-10-24_122105_Sample`; Coaching (For you)
-  shows Gabe's own nine rides of October 20–24 (their analyzed files copied into the
-  Simulator; the sample never counts toward coaching). Captures keep the complete screen
-  and Apple Maps attribution.
-- `share-story.jpg`: the app-generated Story picture from that same sample,
-  retrieved from the debug render `tmp/sharepic.png`; no map or photo was invented.
+- `screen-ride.jpg`, `screen-replay.jpg`, `screen-corner.jpg`, `screen-coaching.jpg`, `screen-guide.jpg`:
+  captured December 8, 2026 from a debug build of RideLogger `af2aecd` (plus the corner card's
+  "this curve" wording, branch `claude/site-catch-up-2026-12-08`) in the iPhone 17 / iOS 27.2
+  Simulator, dark appearance, default text size and a 9:41 status bar. Ride, Replay and Corner show
+  the bundled Palomares Road sample `2026-10-24_122105_Sample`; Coaching shows Gabe's own rides
+  (the Simulator's stand-in library, `fakeCloud=1`; the sample never counts toward coaching) and
+  carries no map or place name; Guide is the road card for Palomares Road. Captures keep the
+  complete screen and Apple Maps attribution.
+- `share-story.jpg`: the app-generated Story picture (Share ▸ Route ▸ Story 9:16) from that same
+  sample, retrieved from the debug render `tmp/sharepic.png`; no map or photo was invented.
 
-Launch the sample with `SIMCTL_CHILD_RIDELOGGER_DEMO` set to:
+Launch with `SIMCTL_CHILD_RIDELOGGER_DEMO` set to:
 
-- Ride: `ride=2026-10-24_122105_Sample;drawin=4;mapbase=map`
-- Replay: `ride=2026-10-24_122105_Sample;replay=1;seek=5:20`
-- Corner: `ride=2026-10-24_122105_Sample;corner=11`
-- Coaching: `coaching=1` (needs analyzed rides in the Simulator)
+- Ride: `ride=2026-10-24_122105_Sample;mapbase=map`
+- Replay: `ride=2026-10-24_122105_Sample;replay=1;seek=5:20;mapbase=map`
+- Corner: `ride=2026-10-24_122105_Sample;corner=41;mapbase=map`, then drag the card to full height
+- Coaching: `fakeCloud=1;coaching=1` (needs analyzed rides in `Documents/FakeCloud/Rides`)
+- Guide: `roads=Palomares Road;roadsAt=37.62,-121.93`
 - Story: `ride=2026-10-24_122105_Sample;sharepic=story`
 
 The screenshots are JPEGs at 603 × 1311; the Story is 675 × 1200. They are real

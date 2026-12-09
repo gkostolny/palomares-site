@@ -145,7 +145,7 @@ p, ul, ol { margin: 0 0 14px; }
 
 /* Screens: real app screenshots, framed like the phone. */
 .screens {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px;
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px;
   margin-top: 36px; align-items: start;
 }
 .screen figure, figure.screen { margin: 0; }
@@ -159,9 +159,10 @@ p, ul, ol { margin: 0 0 14px; }
 .screen figcaption { margin-top: 16px; }
 .screen figcaption strong { display: block; font-size: 17px; margin-bottom: 2px; }
 .screen figcaption span { color: var(--muted); font-size: var(--t-note); }
-@media (max-width: 720px) {
+/* five screens (2026-12-08): a row to swipe below 900 px, where five across would be too small to read */
+@media (max-width: 900px) {
   .screens {
-    grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 68%;
+    grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: min(68%, 260px);
     overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px;
     margin-right: -20px; padding-right: 20px;
   }
